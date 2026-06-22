@@ -20,7 +20,6 @@ import com.example.smartchat.ui.navigation.SmartChatNavGraph
 import com.example.smartchat.ui.root.RootViewModel
 import com.example.smartchat.ui.theme.SmartChatTheme
 import dagger.hilt.android.AndroidEntryPoint
-import kotlin.text.Typography.dagger
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
