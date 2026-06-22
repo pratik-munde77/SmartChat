@@ -24,18 +24,21 @@ class TokenDataStore @Inject constructor(
 ) {
     private val accessTokenKey = stringPreferencesKey(Constants.KEY_ACCESS_TOKEN)
     private val userIdKey = stringPreferencesKey(Constants.KEY_USER_ID)
+    private val emailKey = stringPreferencesKey(Constants.KEY_EMAIL)
     private val displayNameKey = stringPreferencesKey(Constants.KEY_DISPLAY_NAME)
 
     val accessToken: Flow<String?> = context.dataStore.data.map { it[accessTokenKey] }
     val userId: Flow<String?> = context.dataStore.data.map { it[userIdKey] }
+    val email: Flow<String?> = context.dataStore.data.map { it[emailKey] }
     val displayName: Flow<String?> = context.dataStore.data.map { it[displayNameKey] }
 
     val isLoggedIn: Flow<Boolean> = accessToken.map { !it.isNullOrBlank() }
 
-    suspend fun saveSession(token: String, userId: String, displayName: String) {
+    suspend fun saveSession(token: String, userId: String, email: String, displayName: String) {
         context.dataStore.edit { prefs ->
             prefs[accessTokenKey] = token
             prefs[userIdKey] = userId
+            prefs[emailKey] = email
             prefs[displayNameKey] = displayName
         }
     }

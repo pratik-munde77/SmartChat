@@ -23,16 +23,16 @@ class LoginUseCaseTest {
 
     @Test
     fun `blank credentials return error`() = runTest {
-        val result = loginUseCase("", "password")
+        val result = loginUseCase("", "password", null)
         assertTrue(result is Resource.Error)
-        assertEquals("Username and password are required", (result as Resource.Error).message)
+        assertEquals("Email and password are required", (result as Resource.Error).message)
     }
 
     @Test
     fun `valid credentials delegate to repository`() = runTest {
-        coEvery { authRepository.login("user", "secret") } returns Resource.Error("Invalid credentials")
+        coEvery { authRepository.login("user@example.com", "secret", null) } returns Resource.Error("Invalid credentials")
 
-        val result = loginUseCase("user", "secret")
+        val result = loginUseCase("user@example.com", "secret", null)
         assertTrue(result is Resource.Error)
     }
 }

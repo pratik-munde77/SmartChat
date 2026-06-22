@@ -13,7 +13,7 @@ import com.example.smartchat.domain.model.User
 
 fun UserDto.toDomain(): User = User(
     id = id,
-    username = username,
+    email = email,
     displayName = displayName,
     avatarUrl = avatarUrl,
     status = status

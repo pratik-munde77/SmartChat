@@ -20,8 +20,13 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/api/\"")
-        buildConfigField("String", "WS_BASE_URL", "\"ws://10.0.2.2:8080/ws/raw\"")
+        // IMPORTANT: 
+        // 1. For Emulator, use "10.0.2.2"
+        // 2. For Physical Device, use your Computer's IP (e.g., "192.168.1.XX")
+        // Find it by typing 'ipconfig' in your computer's terminal.
+        val serverIp = "10.234.191.165" // Updated with your current local IP
+        buildConfigField("String", "API_BASE_URL", "\"http://$serverIp:8080/api/\"")
+        buildConfigField("String", "WS_BASE_URL", "\"ws://$serverIp:8080/ws/raw\"")
     }
 
     buildTypes {

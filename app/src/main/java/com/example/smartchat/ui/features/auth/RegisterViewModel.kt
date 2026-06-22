@@ -12,9 +12,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class RegisterUiState(
-    val username: String = "",
-    val password: String = "",
+    val idToken: String = "",
     val displayName: String = "",
+    val email: String = "",
+    val password: String = "",
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -27,23 +28,36 @@ class RegisterViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState = _uiState.asStateFlow()
 
-    fun onUsernameChange(value: String) {
-        _uiState.update { it.copy(username = value, error = null) }
-    }
-
-    fun onPasswordChange(value: String) {
-        _uiState.update { it.copy(password = value, error = null) }
+    fun onIdTokenReceived(token: String) {
+        _uiState.update { it.copy(idToken = token, error = null) }
     }
 
     fun onDisplayNameChange(value: String) {
         _uiState.update { it.copy(displayName = value, error = null) }
     }
 
+    fun onEmailChange(value: String) {
+        _uiState.update { it.copy(email = value, error = null) }
+    }
+
+    fun onPasswordChange(value: String) {
+        _uiState.update { it.copy(password = value, error = null) }
+    }
+
     fun register(onSuccess: () -> Unit) {
         val state = _uiState.value
+        if (state.idToken.isBlank() && (state.email.isBlank() || state.password.isBlank())) {
+            _uiState.update { it.copy(error = "Please enter credentials or sign in with Google") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = registerUseCase(state.username, state.password, state.displayName)) {
+            when (val result = registerUseCase(
+                email = state.email,
+                password = state.password,
+                displayName = state.displayName,
+                idToken = state.idToken.ifBlank { null }
+            )) {
                 is Resource.Success -> {
                     _uiState.update { it.copy(isLoading = false) }
                     onSuccess()

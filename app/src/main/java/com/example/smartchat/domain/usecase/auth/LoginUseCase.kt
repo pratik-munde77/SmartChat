@@ -8,10 +8,14 @@ import javax.inject.Inject
 class LoginUseCase @Inject constructor(
     private val authRepository: AuthRepository
 ) {
-    suspend operator fun invoke(username: String, password: String): Resource<User> {
-        if (username.isBlank() || password.isBlank()) {
-            return Resource.Error("Username and password are required")
+    suspend operator fun invoke(
+        email: String,
+        password: String,
+        idToken: String? = null
+    ): Resource<User> {
+        if (idToken.isNullOrBlank() && (email.isBlank() || password.isBlank())) {
+            return Resource.Error("Email and password are required")
         }
-        return authRepository.login(username.trim(), password)
+        return authRepository.login(email, password, idToken)
     }
 }

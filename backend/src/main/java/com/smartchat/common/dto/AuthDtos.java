@@ -8,13 +8,11 @@ public final class AuthDtos {
     private AuthDtos() {}
 
     public record LoginRequest(
-            @NotBlank String username,
-            @NotBlank String password
+            @NotBlank String idToken
     ) {}
 
     public record RegisterRequest(
-            @NotBlank @Size(max = 50) String username,
-            @NotBlank @Size(min = 6) String password,
+            @NotBlank String idToken,
             @NotBlank @Size(max = 100) String displayName
     ) {}
 

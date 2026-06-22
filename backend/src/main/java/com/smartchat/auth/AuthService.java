@@ -20,14 +20,19 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
 
+    private final FirebaseAuth firebaseAuth;
+
     @Transactional
     public AuthDtos.AuthResponse register(AuthDtos.RegisterRequest request) {
-        if (userRepository.existsByUsername(request.username())) {
-            throw new ApiException("Username already exists", HttpStatus.CONFLICT);
+        String email = verifyFirebaseToken(request.idToken());
+        
+        if (userRepository.existsByUsername(email)) {
+            throw new ApiException("User already exists", HttpStatus.CONFLICT);
         }
+        
         User user = User.builder()
-                .username(request.username())
-                .passwordHash(passwordEncoder.encode(request.password()))
+                .username(email)
+                .passwordHash("FIREBASE_AUTH") // Placeholder since we use Firebase
                 .displayName(request.displayName())
                 .status("Hey there! I am using Smart Chat")
                 .build();
@@ -37,12 +42,20 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthDtos.AuthResponse login(AuthDtos.LoginRequest request) {
-        User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() -> new ApiException("Invalid credentials", HttpStatus.UNAUTHORIZED));
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new ApiException("Invalid credentials", HttpStatus.UNAUTHORIZED);
-        }
+        String email = verifyFirebaseToken(request.idToken());
+        
+        User user = userRepository.findByUsername(email)
+                .orElseThrow(() -> new ApiException("User not found. Please register first.", HttpStatus.NOT_FOUND));
+                
         return buildAuthResponse(user);
+    }
+
+    private String verifyFirebaseToken(String idToken) {
+        try {
+            return firebaseAuth.verifyIdToken(idToken).getEmail();
+        } catch (Exception e) {
+            throw new ApiException("Invalid Firebase token", HttpStatus.UNAUTHORIZED);
+        }
     }
 
     private AuthDtos.AuthResponse buildAuthResponse(User user) {

@@ -37,12 +37,15 @@ class ChatRepositoryImpl @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
+        // Disabled local websocket connection to prevent "host IP" errors
+        /*
         scope.launch {
             webSocketClient.incomingMessages.collect { dto ->
                 val userId = tokenDataStore.userId.first().orEmpty()
                 messageDao.insert(dto.toEntity(userId))
             }
         }
+        */
     }
 
     override fun observeConversations(): Flow<List<Conversation>> =
@@ -167,7 +170,11 @@ class ChatRepositoryImpl @Inject constructor(
         onFailure = { Resource.Error(it.message ?: "Failed to mark as read", it) }
     )
 
-    override fun connectWebSocket() = webSocketClient.connect()
+    override fun connectWebSocket() {
+        // Disabled to prevent localhost connection errors
+    }
 
-    override fun disconnectWebSocket() = webSocketClient.disconnect()
+    override fun disconnectWebSocket() {
+        // Disabled
+    }
 }

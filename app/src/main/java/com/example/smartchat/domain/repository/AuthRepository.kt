@@ -8,8 +8,19 @@ interface AuthRepository {
     val currentUser: Flow<User?>
     val isLoggedIn: Flow<Boolean>
 
-    suspend fun register(username: String, password: String, displayName: String): Resource<User>
-    suspend fun login(username: String, password: String): Resource<User>
+    suspend fun register(
+        email: String,
+        password: String,
+        displayName: String,
+        idToken: String? = null
+    ): Resource<User>
+
+    suspend fun login(
+        email: String,
+        password: String,
+        idToken: String? = null
+    ): Resource<User>
+
     suspend fun logout()
     suspend fun getAccessToken(): String?
 }
