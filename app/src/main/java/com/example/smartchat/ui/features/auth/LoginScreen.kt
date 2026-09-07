@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
@@ -35,6 +36,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
+@Preview(showBackground = true)
+@Composable
+fun LoginScreenPreview() {
+    LoginContent(
+        uiState = LoginUiState(),
+        onEmailChange = {},
+        onPasswordChange = {},
+        onLoginClick = {},
+        onIdTokenReceived = {},
+        onNavigateToRegister = {}
+    )
+}
+
 
 @Composable
 fun LoginScreen(
@@ -43,6 +57,29 @@ fun LoginScreen(
     viewModel: LoginViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LoginContent(
+        uiState = uiState,
+        onEmailChange = viewModel::onEmailChange,
+        onPasswordChange = viewModel::onPasswordChange,
+        onLoginClick = { viewModel.login(onLoginSuccess) },
+        onIdTokenReceived = { token ->
+            viewModel.onIdTokenReceived(token)
+            viewModel.login(onLoginSuccess)
+        },
+        onNavigateToRegister = onNavigateToRegister
+    )
+}
+
+@Composable
+fun LoginContent(
+    uiState: LoginUiState,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLoginClick: () -> Unit,
+    onIdTokenReceived: (String) -> Unit,
+    onNavigateToRegister: () -> Unit
+) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val credentialManager = CredentialManager.create(context)
@@ -71,7 +108,7 @@ fun LoginScreen(
 
             OutlinedTextField(
                 value = uiState.email,
-                onValueChange = viewModel::onEmailChange,
+                onValueChange = onEmailChange,
                 label = { Text("Email Address") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -80,7 +117,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = uiState.password,
-                onValueChange = viewModel::onPasswordChange,
+                onValueChange = onPasswordChange,
                 label = { Text("Password") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -95,7 +132,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
             Button(
-                onClick = { viewModel.login(onLoginSuccess) },
+                onClick = onLoginClick,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !uiState.isLoading
             ) {
@@ -142,8 +179,7 @@ fun LoginScreen(
                             )
                             val credential = result.credential
                             if (credential is GoogleIdTokenCredential) {
-                                viewModel.onIdTokenReceived(credential.idToken)
-                                viewModel.login(onLoginSuccess)
+                                onIdTokenReceived(credential.idToken)
                             }
                         } catch (e: Exception) {
                             // Handle error
@@ -159,6 +195,7 @@ fun LoginScreen(
                     Text("Sign in with Google")
                 }
             }
+
 
             Spacer(modifier = Modifier.height(16.dp))
             TextButton(onClick = onNavigateToRegister) {

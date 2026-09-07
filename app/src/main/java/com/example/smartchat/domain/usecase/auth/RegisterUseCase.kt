@@ -9,16 +9,22 @@ class RegisterUseCase @Inject constructor(
     private val authRepository: AuthRepository
 ) {
     suspend operator fun invoke(
-        username: String,
+        email: String,
         password: String,
-        displayName: String
+        displayName: String,
+        idToken: String? = null
     ): Resource<User> {
-        if (username.isBlank() || password.isBlank() || displayName.isBlank()) {
-            return Resource.Error("All fields are required")
+        if (idToken.isNullOrBlank() && (email.isBlank() || password.isBlank())) {
+            return Resource.Error("Email and password are required")
         }
-        if (password.length < 6) {
-            return Resource.Error("Password must be at least 6 characters")
+        if (displayName.isBlank()) {
+            return Resource.Error("Display name is required")
         }
-        return authRepository.register(username.trim(), password, displayName.trim())
+        return authRepository.register(
+            email = email.trim(),
+            password = password,
+            displayName = displayName.trim(),
+            idToken = idToken
+        )
     }
 }

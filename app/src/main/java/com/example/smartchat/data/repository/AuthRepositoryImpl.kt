@@ -6,6 +6,7 @@ import com.example.smartchat.domain.repository.AuthRepository
 import com.example.smartchat.util.Resource
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
@@ -15,10 +16,13 @@ import javax.inject.Singleton
 @Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val tokenDataStore: TokenDataStore,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    private val database: FirebaseDatabase
 ) : AuthRepository {
 
     override val isLoggedIn: Flow<Boolean> = tokenDataStore.isLoggedIn
+
+    override val userId: Flow<String?> = tokenDataStore.userId
 
     override val currentUser: Flow<User?> = combine(
         tokenDataStore.userId,
@@ -54,6 +58,15 @@ class AuthRepositoryImpl @Inject constructor(
 
         val token = user.getIdToken(false).await().token ?: "firebase_session"
 
+        // Save user to Realtime Database
+        val userMap = mapOf(
+            "id" to user.uid,
+            "email" to (user.email ?: email),
+            "displayName" to (user.displayName ?: displayName),
+            "avatarUrl" to user.photoUrl?.toString()
+        )
+        database.getReference("users").child(user.uid).setValue(userMap).await()
+
         tokenDataStore.saveSession(
             token = token,
             userId = user.uid,
@@ -79,6 +92,15 @@ class AuthRepositoryImpl @Inject constructor(
         }
 
         val token = user.getIdToken(false).await().token ?: "firebase_session"
+
+        // Save user to Realtime Database on login to ensure it exists
+        val userMap = mapOf(
+            "id" to user.uid,
+            "email" to user.email.orEmpty(),
+            "displayName" to (user.displayName ?: "User"),
+            "avatarUrl" to user.photoUrl?.toString()
+        )
+        database.getReference("users").child(user.uid).setValue(userMap).await()
 
         tokenDataStore.saveSession(
             token = token,

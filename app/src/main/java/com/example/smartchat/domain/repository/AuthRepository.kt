@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
     val currentUser: Flow<User?>
+    val userId: Flow<String?>
     val isLoggedIn: Flow<Boolean>
 
     suspend fun register(

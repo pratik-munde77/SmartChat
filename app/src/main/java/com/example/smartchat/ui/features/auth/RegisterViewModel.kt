@@ -44,6 +44,10 @@ class RegisterViewModel @Inject constructor(
         _uiState.update { it.copy(password = value, error = null) }
     }
 
+    fun onError(message: String) {
+        _uiState.update { it.copy(error = message, isLoading = false) }
+    }
+
     fun register(onSuccess: () -> Unit) {
         val state = _uiState.value
         if (state.idToken.isBlank() && (state.email.isBlank() || state.password.isBlank())) {

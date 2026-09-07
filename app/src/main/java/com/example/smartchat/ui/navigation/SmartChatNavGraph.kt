@@ -11,6 +11,8 @@ import com.example.smartchat.ui.features.auth.LoginScreen
 import com.example.smartchat.ui.features.auth.RegisterScreen
 import com.example.smartchat.ui.features.chat.ChatScreen
 import com.example.smartchat.ui.features.chats.ConversationListScreen
+import com.example.smartchat.ui.features.contacts.ContactListScreen
+import com.example.smartchat.ui.features.profile.ProfileScreen
 
 @Composable
 fun SmartChatNavGraph(
@@ -50,6 +52,29 @@ fun SmartChatNavGraph(
                         Routes.chat(conversation.id, conversation.title)
                     )
                 },
+                onNavigateToContacts = {
+                    navController.navigate(Routes.CONTACTS)
+                },
+                onLogout = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.CONVERSATIONS) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(Routes.CONTACTS) {
+            ContactListScreen(
+                onBack = { navController.popBackStack() },
+                onStartChat = { id, title ->
+                    navController.navigate(Routes.chat(id, title)) {
+                        popUpTo(Routes.CONTACTS) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(Routes.PROFILE) {
+            ProfileScreen(
+                onBack = { navController.popBackStack() },
                 onLogout = {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(Routes.CONVERSATIONS) { inclusive = true }

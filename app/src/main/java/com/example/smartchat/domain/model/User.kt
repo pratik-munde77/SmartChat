@@ -2,7 +2,7 @@ package com.example.smartchat.domain.model
 
 data class User(
     val id: String,
-    val username: String,
+    val email: String,
     val displayName: String,
     val avatarUrl: String? = null,
     val status: String? = null
