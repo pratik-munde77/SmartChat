@@ -68,7 +68,7 @@ public class ConversationService {
         participantRepository.clearUnread(conversationId, userId);
     }
 
-    void ensureParticipant(UUID conversationId, UUID userId) {
+    public void ensureParticipant(UUID conversationId, UUID userId) {
         participantRepository.findByConversationIdAndIdUserId(conversationId, userId)
                 .orElseThrow(() -> new ApiException("Conversation not found", HttpStatus.NOT_FOUND));
     }

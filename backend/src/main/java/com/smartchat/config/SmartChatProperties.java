@@ -11,6 +11,6 @@ public record SmartChatProperties(
 ) {
     public record Jwt(String secret, long expirationMs) {}
     public record Gemini(String apiKey, String model, String embeddingModel) {}
-    public record Firebase(String credentialsPath, String projectId) {}
+    public record Firebase(String credentialsPath, String projectId, String databaseUrl) {}
     public record Cors(String allowedOrigins) {}
 }

@@ -22,6 +22,7 @@ import java.util.UUID;
 public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final com.smartchat.chat.ConversationParticipantRepository participants;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -35,7 +36,22 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                         new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
                 accessor.setUser(authentication);
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+            } else {
+                throw new org.springframework.security.access.AccessDeniedException("Unauthorized");
             }
+        }
+        if (accessor != null && StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+            String destination = accessor.getDestination();
+            String prefix = "/topic/conversations/";
+            try {
+                if (accessor.getUser() == null || destination == null || !destination.startsWith(prefix)) throw new IllegalArgumentException();
+                UUID conversation = UUID.fromString(destination.substring(prefix.length()));
+                UUID user = UUID.fromString(accessor.getUser().getName());
+                if (participants.findByConversationIdAndIdUserId(conversation, user).isEmpty()) throw new IllegalArgumentException();
+            } catch (Exception e) { throw new org.springframework.security.access.AccessDeniedException("Forbidden subscription"); }
+        }
+        if (accessor != null && StompCommand.SEND.equals(accessor.getCommand())) {
+            throw new org.springframework.security.access.AccessDeniedException("Use the authenticated message API");
         }
         return message;
     }

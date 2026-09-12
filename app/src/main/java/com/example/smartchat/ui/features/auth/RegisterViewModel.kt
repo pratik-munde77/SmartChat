@@ -49,6 +49,7 @@ class RegisterViewModel @Inject constructor(
     }
 
     fun register(onSuccess: () -> Unit) {
+        if (_uiState.value.isLoading) return
         val state = _uiState.value
         if (state.idToken.isBlank() && (state.email.isBlank() || state.password.isBlank())) {
             _uiState.update { it.copy(error = "Please enter credentials or sign in with Google") }
@@ -63,11 +64,11 @@ class RegisterViewModel @Inject constructor(
                 idToken = state.idToken.ifBlank { null }
             )) {
                 is Resource.Success -> {
-                    _uiState.update { it.copy(isLoading = false) }
+                    _uiState.update { it.copy(isLoading = false, password = "", idToken = "") }
                     onSuccess()
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, error = result.message) }
+                    _uiState.update { it.copy(isLoading = false, idToken = "", error = result.message) }
                 }
                 Resource.Loading -> Unit
             }

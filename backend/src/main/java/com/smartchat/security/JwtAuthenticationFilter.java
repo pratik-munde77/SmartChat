@@ -18,6 +18,9 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    @Override protected boolean shouldNotFilter(HttpServletRequest request) {
+        return request.getServletPath().startsWith("/api/ai/");
+    }
 
     private final JwtTokenProvider jwtTokenProvider;
     private final UserDetailsService userDetailsService;

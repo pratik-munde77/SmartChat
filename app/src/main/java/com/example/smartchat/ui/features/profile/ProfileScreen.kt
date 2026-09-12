@@ -4,6 +4,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -77,7 +80,7 @@ fun ProfileScreen(
                 },
                 actions = {
                     IconButton(onClick = { viewModel.logout(onLogout) }) {
-                        Icon(Icons.Default.Logout, contentDescription = "Logout")
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout")
                     }
                 }
             )
@@ -92,7 +95,7 @@ fun ProfileScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(24.dp),
+                    .padding(24.dp).imePadding().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Top
             ) {
@@ -103,7 +106,7 @@ fun ProfileScreen(
                     contentAlignment = Alignment.BottomEnd
                 ) {
                     AsyncImage(
-                        model = uiState.user?.avatarUrl ?: "https://www.gravatar.com/avatar/?d=mp",
+                        model = uiState.user?.avatarUrl,
                         contentDescription = "Profile Picture",
                         modifier = Modifier
                             .fillMaxSize()
@@ -131,6 +134,8 @@ fun ProfileScreen(
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(value = uiState.status, onValueChange = viewModel::onStatusChange,
+                    label = { Text("About") }, modifier = Modifier.fillMaxWidth(), maxLines = 3)
                 
                 Text(
                     text = uiState.user?.email ?: "",

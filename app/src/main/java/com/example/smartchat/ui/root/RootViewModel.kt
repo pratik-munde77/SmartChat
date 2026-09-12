@@ -7,7 +7,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RootViewModel @Inject constructor(
-    authRepository: AuthRepository
+    authRepository: AuthRepository,
+    preferences: com.example.smartchat.data.local.TokenDataStore
 ) : ViewModel() {
     val isLoggedIn = authRepository.isLoggedIn
+    val darkMode = preferences.darkMode
 }

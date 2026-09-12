@@ -1,5 +1,7 @@
 package com.example.smartchat.ui.features.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,10 +36,17 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
-    var notificationsEnabled by remember { mutableStateOf(true) }
-    var darkModeEnabled by remember { mutableStateOf(false) }
+    val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle(initialValue = true)
+    val darkModeEnabled by viewModel.darkMode.collectAsStateWithLifecycle(initialValue = null)
+    var showPrivacy by remember { mutableStateOf(false) }
+    if (showPrivacy) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showPrivacy = false }, title = { Text("Privacy") },
+        text = { Text("Messages and profiles are stored in Firebase and cached on this device. Smart Reply sends up to four recent text messages to the configured Gemini service. Chats are not end-to-end encrypted. Profile names are discoverable by signed-in users. Signing out clears the local Room cache.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { showPrivacy = false }) { Text("Close") } }
+    )
 
     Scaffold(
         topBar = {
@@ -62,8 +71,8 @@ fun SettingsScreen(
                 title = "Dark Mode",
                 subtitle = "Use dark theme across the app",
                 icon = Icons.Default.Palette,
-                checked = darkModeEnabled,
-                onCheckedChange = { darkModeEnabled = it }
+                checked = darkModeEnabled ?: androidx.compose.foundation.isSystemInDarkTheme(),
+                onCheckedChange = viewModel::setDarkMode
             )
             
             HorizontalDivider()
@@ -74,7 +83,7 @@ fun SettingsScreen(
                 subtitle = "Receive alerts for new messages",
                 icon = Icons.Default.Notifications,
                 checked = notificationsEnabled,
-                onCheckedChange = { notificationsEnabled = it }
+                onCheckedChange = viewModel::setNotificationsEnabled
             )
 
             HorizontalDivider()
@@ -84,7 +93,7 @@ fun SettingsScreen(
                 title = "Privacy Policy",
                 subtitle = "Read our terms and privacy policy",
                 icon = Icons.Default.Security,
-                onClick = { /* TODO */ }
+                onClick = { showPrivacy = true }
             )
         }
     }
@@ -129,6 +138,6 @@ fun SettingsClickableItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
         leadingContent = { Icon(icon, contentDescription = null) },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp)
     )
 }

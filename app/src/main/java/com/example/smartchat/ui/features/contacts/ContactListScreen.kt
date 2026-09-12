@@ -47,7 +47,10 @@ fun ContactListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Select Contact") },
+                title = { Text("New chat") },
+                actions = {
+                    androidx.compose.material3.TextButton(onClick = viewModel::retry) { Text("Refresh") }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -56,16 +59,36 @@ fun ContactListScreen(
             )
         }
     ) { padding ->
+        Column(modifier = Modifier.padding(padding)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = uiState.query, onValueChange = viewModel::search,
+            label = { Text("Search by name") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(12.dp)
+        )
+        Text("Your friend needs a SmartChat account. Search using the start of their profile name, then tap their name.",
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        uiState.openingUserId?.let {
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp))
+                Text("Opening chat…")
+            }
+        }
+        uiState.error?.let { error ->
+            Column(Modifier.padding(16.dp)) {
+                Text(error, color = MaterialTheme.colorScheme.error)
+                androidx.compose.material3.TextButton(onClick = viewModel::retry) { Text("Retry") }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
         ) {
             if (uiState.isLoading && uiState.contacts.isEmpty()) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (uiState.contacts.isEmpty()) {
+            } else if (uiState.contacts.isEmpty() && uiState.error == null) {
                 Text(
-                    text = "No other users found",
+                    text = if (uiState.query.isBlank()) "No friends here yet. Ask your friend to sign up and open SmartChat, then tap Refresh."
+                        else "No matching name. Check your friend's profile name or clear the search.",
                     modifier = Modifier.align(Alignment.Center),
                     style = MaterialTheme.typography.bodyLarge
                 )
@@ -74,6 +97,7 @@ fun ContactListScreen(
                     items(uiState.contacts, key = { it.id }) { user ->
                         ContactItem(
                             user = user,
+                            enabled = uiState.openingUserId == null,
                             onClick = {
                                 viewModel.startConversation(user, onStartChat)
                             }
@@ -87,15 +111,7 @@ fun ContactListScreen(
                 }
             }
 
-            if (uiState.error != null) {
-                Text(
-                    text = uiState.error!!,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(16.dp)
-                )
-            }
+        }
         }
     }
 }
@@ -103,12 +119,13 @@ fun ContactListScreen(
 @Composable
 private fun ContactItem(
     user: User,
+    enabled: Boolean,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -134,7 +151,7 @@ private fun ContactItem(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = user.email,
+                text = user.status?.takeIf { it.isNotBlank() } ?: "Tap to chat",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

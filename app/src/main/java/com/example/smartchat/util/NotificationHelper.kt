@@ -28,6 +28,9 @@ class NotificationHelper @Inject constructor(
         body: String,
         mediaType: String
     ) {
+        if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context,
+            android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val displayBody = if (mediaType == "IMAGE" && body.isBlank()) "📷 Photo" else body
 
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -47,6 +50,7 @@ class NotificationHelper @Inject constructor(
             .setContentText(displayBody)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(pendingIntent)
             .build()
 

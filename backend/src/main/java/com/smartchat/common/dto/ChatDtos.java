@@ -50,8 +50,7 @@ public final class ChatDtos {
     ) {}
 
     public record SmartReplyRequest(
-            UUID conversationId,
-            List<String> lastMessages
+            String conversationId
     ) {}
 
     public record SmartReplyDto(String text, float confidence) {}

@@ -19,6 +19,7 @@ import javax.inject.Inject
 data class ProfileUiState(
     val user: User? = null,
     val displayName: String = "",
+    val status: String = "",
     val isLoading: Boolean = false,
     val isUpdating: Boolean = false,
     val error: String? = null,
@@ -50,6 +51,7 @@ class ProfileViewModel @Inject constructor(
                             it.copy(
                                 user = result.data,
                                 displayName = result.data.displayName,
+                                status = result.data.status.orEmpty(),
                                 isLoading = false
                             ) 
                         }
@@ -66,10 +68,12 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun onDisplayNameChange(newName: String) {
-        _uiState.update { it.copy(displayName = newName) }
+        _uiState.update { it.copy(displayName = newName.take(100)) }
     }
+    fun onStatusChange(status: String) { _uiState.update { it.copy(status = status.take(200)) } }
 
     fun updateProfile() {
+        if (_uiState.value.isUpdating) return
         viewModelScope.launch {
             val userId = authRepository.userId.first() ?: return@launch
             _uiState.update { it.copy(isUpdating = true, error = null, successMessage = null) }
@@ -77,7 +81,8 @@ class ProfileViewModel @Inject constructor(
             val result = userRepository.updateUserProfile(
                 userId = userId,
                 displayName = _uiState.value.displayName,
-                avatarUrl = null
+                avatarUrl = null,
+                status = _uiState.value.status
             )
             
             when (result) {
@@ -99,11 +104,11 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun updateAvatar(uri: Uri) {
+        if (_uiState.value.isUpdating) return
         viewModelScope.launch {
             val userId = authRepository.userId.first() ?: return@launch
             _uiState.update { it.copy(isUpdating = true, error = null, successMessage = null) }
             
-            // Using a dummy conversationId or specific profile path for storage
             when (val uploadResult = mediaRepository.uploadImage("profiles", uri)) {
                 is Resource.Success -> {
                     val updateResult = userRepository.updateUserProfile(

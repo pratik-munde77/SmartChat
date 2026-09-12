@@ -13,3 +13,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+**/build/
+**/node_modules/
+*.log
+.env
+.env.*
+!.env.example
+**/service-account*.json
+**/*firebase-adminsdk*.json
+/app/google-services.json
+.firebase/

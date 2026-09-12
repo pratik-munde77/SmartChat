@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.smartchat.util.Constants
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -22,31 +23,30 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 class TokenDataStore @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    private val darkKey = booleanPreferencesKey("dark_mode")
+    private val notificationsKey = booleanPreferencesKey("notifications_enabled")
+    val darkMode = context.dataStore.data.map { it[darkKey] }
+    val notificationsEnabled = context.dataStore.data.map { it[notificationsKey] ?: true }
+    suspend fun setDarkMode(enabled: Boolean) { context.dataStore.edit { it[darkKey] = enabled } }
+    suspend fun setNotificationsEnabled(enabled: Boolean) { context.dataStore.edit { it[notificationsKey] = enabled } }
     private val accessTokenKey = stringPreferencesKey(Constants.KEY_ACCESS_TOKEN)
     private val userIdKey = stringPreferencesKey(Constants.KEY_USER_ID)
     private val emailKey = stringPreferencesKey(Constants.KEY_EMAIL)
     private val displayNameKey = stringPreferencesKey(Constants.KEY_DISPLAY_NAME)
 
-    val accessToken: Flow<String?> = context.dataStore.data.map { it[accessTokenKey] }
     val userId: Flow<String?> = context.dataStore.data.map { it[userIdKey] }
-    val email: Flow<String?> = context.dataStore.data.map { it[emailKey] }
-    val displayName: Flow<String?> = context.dataStore.data.map { it[displayNameKey] }
-
-    val isLoggedIn: Flow<Boolean> = accessToken.map { !it.isNullOrBlank() }
-
-    suspend fun saveSession(token: String, userId: String, email: String, displayName: String) {
+    suspend fun saveSession(userId: String) {
         context.dataStore.edit { prefs ->
-            prefs[accessTokenKey] = token
+            prefs.remove(accessTokenKey)
             prefs[userIdKey] = userId
-            prefs[emailKey] = email
-            prefs[displayNameKey] = displayName
+            prefs.remove(emailKey)
+            prefs.remove(displayNameKey)
         }
     }
 
-    suspend fun getAccessToken(): String? =
-        context.dataStore.data.map { it[accessTokenKey] }.first()
-
     suspend fun clear() {
-        context.dataStore.edit { it.clear() }
+        context.dataStore.edit {
+            it.remove(accessTokenKey); it.remove(userIdKey); it.remove(emailKey); it.remove(displayNameKey)
+        }
     }
 }

@@ -11,7 +11,6 @@ object Routes {
     const val CHAT = "chat/{conversationId}/{title}"
 
     fun chat(conversationId: String, title: String): String {
-        val encodedTitle = title.replace("/", "_")
-        return "chat/$conversationId/$encodedTitle"
+        return "chat/${android.net.Uri.encode(conversationId)}/${android.net.Uri.encode(title.ifBlank { "Chat" })}"
     }
 }

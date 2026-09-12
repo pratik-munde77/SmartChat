@@ -4,7 +4,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/smartchat
     username: smartchat
-    password: smartchat
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -29,18 +29,19 @@ server:
 
 smartchat:
   jwt:
-    secret: ${JWT_SECRET:change-this-secret-key-to-a-long-random-value-in-production}
+    secret: ${JWT_SECRET}
     expiration-ms: 86400000
   gemini:
     api-key: ${GEMINI_API_KEY:}
-    model: gemini-1.5-flash
+    model: ${GEMINI_MODEL:}
     embedding-model: text-embedding-004
   firebase:
     credentials-path: ${FIREBASE_CREDENTIALS_PATH:}
     project-id: ${FIREBASE_PROJECT_ID:}
+    database-url: ${FIREBASE_DATABASE_URL}
   cors:
-    allowed-origins: "*"
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000}
 
 logging:
   level:
-    com.smartchat: DEBUG
+    com.smartchat: INFO

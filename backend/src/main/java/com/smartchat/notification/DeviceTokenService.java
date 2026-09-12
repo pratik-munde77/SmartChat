@@ -38,6 +38,6 @@ public class DeviceTokenService {
 
     @Transactional
     public void unregisterToken(String token) {
-        deviceTokenRepository.deleteByToken(token);
+        deviceTokenRepository.deleteByUser_IdAndToken(SecurityUtils.currentUserId(), token);
     }
 }

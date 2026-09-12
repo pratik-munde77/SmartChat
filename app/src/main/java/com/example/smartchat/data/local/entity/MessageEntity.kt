@@ -18,5 +18,7 @@ data class MessageEntity(
     val status: String = "SENT",
     val mediaUrl: String? = null,
     val mediaType: String = "TEXT",
-    val mimeType: String? = null
+    val mimeType: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "''") val ownerId: String = "",
+    @androidx.room.ColumnInfo(defaultValue = "''") val receiverId: String = ""
 )

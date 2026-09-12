@@ -16,6 +16,9 @@ class LoginUseCase @Inject constructor(
         if (idToken.isNullOrBlank() && (email.isBlank() || password.isBlank())) {
             return Resource.Error("Email and password are required")
         }
-        return authRepository.login(email, password, idToken)
+        if (idToken.isNullOrBlank() && !email.trim().matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
+            return Resource.Error("Enter a valid email address")
+        }
+        return authRepository.login(email.trim(), password, idToken)
     }
 }

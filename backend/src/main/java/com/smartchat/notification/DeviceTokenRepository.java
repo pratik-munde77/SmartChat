@@ -14,4 +14,5 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, UUID> 
     List<DeviceToken> findByUser_IdIn(List<UUID> userIds);
 
     void deleteByToken(String token);
+    void deleteByUser_IdAndToken(UUID userId, String token);
 }

@@ -11,15 +11,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class ContactListUiState(
+    val query: String = "",
     val contacts: List<User> = emptyList(),
     val isLoading: Boolean = false,
+    val openingUserId: String? = null,
     val error: String? = null
 )
 
@@ -32,18 +32,24 @@ class ContactListViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ContactListUiState())
     val uiState = _uiState.asStateFlow()
+    private var searchJob: kotlinx.coroutines.Job? = null
 
     init {
         loadContacts()
     }
 
     private fun loadContacts() {
-        userRepository.getAllUsers().onEach { resource ->
+        searchJob?.cancel()
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        searchJob = viewModelScope.launch {
+        kotlinx.coroutines.delay(300)
+        val query = _uiState.value.query
+        (if (query.isBlank()) userRepository.getAllUsers() else userRepository.searchUsers(query)).collect { resource ->
             when (resource) {
                 is Resource.Success -> {
                     val currentUserId = authRepository.currentUser.first()?.id
-                    val otherUsers = resource.data?.filter { it.id != currentUserId } ?: emptyList()
-                    _uiState.update { it.copy(contacts = otherUsers, isLoading = false) }
+                    val otherUsers = resource.data.filter { it.id != currentUserId }
+                    _uiState.update { it.copy(contacts = otherUsers, isLoading = false, error = null) }
                 }
                 is Resource.Error -> {
                     _uiState.update { it.copy(error = resource.message, isLoading = false) }
@@ -52,18 +58,30 @@ class ContactListViewModel @Inject constructor(
                     _uiState.update { it.copy(isLoading = true) }
                 }
             }
-        }.launchIn(viewModelScope)
+        }
+        }
     }
 
+    fun search(query: String) {
+        _uiState.update { it.copy(query = query.take(100), error = null) }
+        loadContacts()
+    }
+
+    fun retry() = loadContacts()
+
     fun startConversation(user: User, onSuccess: (String, String) -> Unit) {
+        if (_uiState.value.openingUserId != null) return
+        _uiState.update { it.copy(openingUserId = user.id, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            val result = chatRepository.createConversation(listOf(user.id), user.displayName)
-            _uiState.update { it.copy(isLoading = false) }
-            if (result is Resource.Success && result.data != null) {
+            val result = try {
+                chatRepository.createConversation(listOf(user.id), user.displayName)
+            } finally {
+                _uiState.update { it.copy(openingUserId = null) }
+            }
+            if (result is Resource.Success) {
                 onSuccess(result.data.id, result.data.title)
             } else {
-                _uiState.update { it.copy(error = result.message ?: "Failed to start conversation") }
+                _uiState.update { it.copy(error = (result as? Resource.Error)?.message ?: "Failed to start conversation") }
             }
         }
     }

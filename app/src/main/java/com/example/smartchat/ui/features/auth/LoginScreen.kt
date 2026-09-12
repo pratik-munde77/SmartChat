@@ -1,5 +1,8 @@
 package com.example.smartchat.ui.features.auth
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +32,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CustomCredential
+import com.example.smartchat.R
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -67,7 +72,8 @@ fun LoginScreen(
             viewModel.onIdTokenReceived(token)
             viewModel.login(onLoginSuccess)
         },
-        onNavigateToRegister = onNavigateToRegister
+        onNavigateToRegister = onNavigateToRegister,
+        onGoogleError = viewModel::onError
     )
 }
 
@@ -78,18 +84,19 @@ fun LoginContent(
     onPasswordChange: (String) -> Unit,
     onLoginClick: () -> Unit,
     onIdTokenReceived: (String) -> Unit,
-    onNavigateToRegister: () -> Unit
+    onNavigateToRegister: () -> Unit,
+    onGoogleError: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val credentialManager = CredentialManager.create(context)
+    val credentialManager = androidx.compose.runtime.remember(context) { CredentialManager.create(context) }
 
     Scaffold { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(24.dp),
+                .padding(24.dp).imePadding().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -163,7 +170,7 @@ fun LoginContent(
                 onClick = {
                     val googleIdOption = GetGoogleIdOption.Builder()
                         .setFilterByAuthorizedAccounts(false)
-                        .setServerClientId("12654047743-kl52rf76re7ebc55st0smkimdm0hg1va.apps.googleusercontent.com")
+                        .setServerClientId(context.getString(R.string.default_web_client_id))
                         .setAutoSelectEnabled(true)
                         .build()
 
@@ -178,11 +185,13 @@ fun LoginContent(
                                 request = request
                             )
                             val credential = result.credential
-                            if (credential is GoogleIdTokenCredential) {
-                                onIdTokenReceived(credential.idToken)
-                            }
+                            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                                val googleCredential: GoogleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                                onIdTokenReceived(googleCredential.idToken)
+                            } else onGoogleError("Google sign-in returned an unsupported credential.")
                         } catch (e: Exception) {
-                            // Handle error
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            onGoogleError("Google sign-in could not complete. Please try again.")
                         }
                     }
                 },

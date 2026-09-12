@@ -20,17 +20,30 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // IMPORTANT: 
-        // 1. For Emulator, use "10.0.2.2"
-        // 2. For Physical Device, use your Computer's IP (e.g., "192.168.1.XX")
-        // Find it by typing 'ipconfig' in your computer's terminal.
-        val serverIp = "10.234.191.165" // Updated with your current local IP
-        buildConfigField("String", "API_BASE_URL", "\"http://$serverIp:8080/api/\"")
-        buildConfigField("String", "WS_BASE_URL", "\"ws://$serverIp:8080/ws/raw\"")
+        val apiUrl = providers.gradleProperty("SMARTCHAT_API_BASE_URL").orElse("https://localhost/api/").get()
+        require(apiUrl.startsWith("https://") && apiUrl.endsWith("/")) { "SMARTCHAT_API_BASE_URL must be HTTPS and end with /" }
+        buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+        val mediaUrl = providers.gradleProperty("SMARTCHAT_SUPABASE_URL").orElse("").get().trim().trimEnd('/')
+        val mediaKey = providers.gradleProperty("SMARTCHAT_SUPABASE_PUBLISHABLE_KEY").orElse("").get().trim()
+        require(mediaUrl.isEmpty() || mediaUrl.matches(Regex("https://[a-z0-9-]+\\.supabase\\.co"))) {
+            "SMARTCHAT_SUPABASE_URL must be your hosted Supabase HTTPS project URL"
+        }
+        require(mediaKey.isEmpty() || mediaKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]+"))) {
+            "Use a Supabase publishable key, never a secret/service-role key"
+        }
+        buildConfigField("String", "SUPABASE_URL", "\"$mediaUrl\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$mediaKey\"")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "SMART_REPLY_TEST_MODE",
+                providers.gradleProperty("SMARTCHAT_REPLY_TEST_MODE").orElse("true").get().also {
+                    require(it == "true" || it == "false") { "SMARTCHAT_REPLY_TEST_MODE must be true or false" }
+                })
+        }
         release {
+            buildConfigField("boolean", "SMART_REPLY_TEST_MODE", "false")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -51,7 +64,10 @@ android {
     }
 }
 
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 dependencies {
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -82,13 +98,11 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
-    implementation(libs.firebase.storage)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

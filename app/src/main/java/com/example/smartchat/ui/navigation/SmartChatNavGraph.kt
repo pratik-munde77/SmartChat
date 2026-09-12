@@ -28,25 +28,19 @@ fun SmartChatNavGraph(
         composable(Routes.LOGIN) {
             LoginScreen(
                 onNavigateToRegister = { navController.navigate(Routes.REGISTER) },
-                onLoginSuccess = {
-                    navController.navigate(Routes.CONVERSATIONS) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
-                    }
-                }
+                onLoginSuccess = {}
             )
         }
         composable(Routes.REGISTER) {
             RegisterScreen(
                 onNavigateToLogin = { navController.popBackStack() },
-                onRegisterSuccess = {
-                    navController.navigate(Routes.CONVERSATIONS) {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
-                    }
-                }
+                onRegisterSuccess = {}
             )
         }
         composable(Routes.CONVERSATIONS) {
             ConversationListScreen(
+                onProfile = { navController.navigate(Routes.PROFILE) { launchSingleTop = true } },
+                onSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 onConversationClick = { conversation ->
                     navController.navigate(
                         Routes.chat(conversation.id, conversation.title)
@@ -55,11 +49,7 @@ fun SmartChatNavGraph(
                 onNavigateToContacts = {
                     navController.navigate(Routes.CONTACTS)
                 },
-                onLogout = {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.CONVERSATIONS) { inclusive = true }
-                    }
-                }
+                onLogout = {}
             )
         }
         composable(Routes.CONTACTS) {
@@ -75,12 +65,11 @@ fun SmartChatNavGraph(
         composable(Routes.PROFILE) {
             ProfileScreen(
                 onBack = { navController.popBackStack() },
-                onLogout = {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.CONVERSATIONS) { inclusive = true }
-                    }
-                }
+                onLogout = {}
             )
+        }
+        composable(Routes.SETTINGS) {
+            com.example.smartchat.ui.features.settings.SettingsScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = Routes.CHAT,

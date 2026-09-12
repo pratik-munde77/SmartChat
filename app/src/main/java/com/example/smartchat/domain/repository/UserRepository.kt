@@ -8,5 +8,5 @@ interface UserRepository {
     fun getAllUsers(): Flow<Resource<List<User>>>
     suspend fun getUserById(userId: String): Resource<User>
     fun searchUsers(query: String): Flow<Resource<List<User>>>
-    suspend fun updateUserProfile(userId: String, displayName: String?, avatarUrl: String?): Resource<Unit>
+    suspend fun updateUserProfile(userId: String, displayName: String?, avatarUrl: String?, status: String? = null): Resource<Unit>
 }

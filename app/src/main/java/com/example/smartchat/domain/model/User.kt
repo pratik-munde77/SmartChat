@@ -5,5 +5,7 @@ data class User(
     val email: String,
     val displayName: String,
     val avatarUrl: String? = null,
-    val status: String? = null
+    val status: String? = null,
+    val online: Boolean = false,
+    val lastActive: Long? = null
 )

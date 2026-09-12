@@ -11,5 +11,6 @@ data class ConversationEntity(
     val lastMessagePreview: String?,
     val lastMessageAt: Long?,
     val unreadCount: Int = 0,
-    val avatarUrl: String? = null
+    val avatarUrl: String? = null,
+    @androidx.room.ColumnInfo(defaultValue = "''") val ownerId: String = ""
 )

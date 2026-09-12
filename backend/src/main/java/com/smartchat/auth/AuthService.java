@@ -1,4 +1,5 @@
 package com.smartchat.auth;
+import com.google.firebase.auth.FirebaseAuth;
 
 import com.smartchat.common.dto.AuthDtos;
 import com.smartchat.common.dto.UserDto;

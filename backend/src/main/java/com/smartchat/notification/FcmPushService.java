@@ -87,7 +87,7 @@ public class FcmPushService {
                         .build();
                 FirebaseMessaging.getInstance().send(fcmMessage);
             } catch (FirebaseMessagingException ex) {
-                log.warn("FCM send failed for token {}: {}", deviceToken.getToken(), ex.getMessage());
+                log.warn("FCM delivery failed: {}", ex.getMessagingErrorCode());
                 if (isInvalidToken(ex)) {
                     deviceTokenRepository.delete(deviceToken);
                 }

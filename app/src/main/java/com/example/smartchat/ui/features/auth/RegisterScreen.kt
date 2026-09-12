@@ -1,5 +1,8 @@
 package com.example.smartchat.ui.features.auth
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CustomCredential
+import com.example.smartchat.R
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -45,14 +50,14 @@ fun RegisterScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val credentialManager = CredentialManager.create(context)
+    val credentialManager = androidx.compose.runtime.remember(context) { CredentialManager.create(context) }
 
     Scaffold { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(24.dp),
+                .padding(24.dp).imePadding().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -128,7 +133,7 @@ fun RegisterScreen(
                 onClick = {
                     val googleIdOption = GetGoogleIdOption.Builder()
                         .setFilterByAuthorizedAccounts(false)
-                        .setServerClientId("12654047743-kl52rf76re7ebc55st0smkimdm0hg1va.apps.googleusercontent.com")
+                        .setServerClientId(context.getString(R.string.default_web_client_id))
                         .setAutoSelectEnabled(true)
                         .build()
 
@@ -143,12 +148,14 @@ fun RegisterScreen(
                                 request = request
                             )
                             val credential = result.credential
-                            if (credential is GoogleIdTokenCredential) {
-                                viewModel.onIdTokenReceived(credential.idToken)
+                            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                                val googleCredential: GoogleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                                viewModel.onIdTokenReceived(googleCredential.idToken)
                                 viewModel.register(onRegisterSuccess)
-                            }
+                            } else viewModel.onError("Google sign-in returned an unsupported credential.")
                         } catch (e: Exception) {
-                            viewModel.onError(e.message ?: "Google Sign Up failed")
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            viewModel.onError("Google sign-in could not complete. Please try again.")
                         }
                     }
                 },

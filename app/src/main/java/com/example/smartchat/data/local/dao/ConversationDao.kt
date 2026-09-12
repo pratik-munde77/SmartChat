@@ -9,8 +9,16 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ConversationDao {
-    @Query("SELECT * FROM conversations ORDER BY lastMessageAt DESC")
-    fun observeAll(): Flow<List<ConversationEntity>>
+    @Query("DELETE FROM conversations WHERE ownerId = :ownerId")
+    suspend fun clearOwner(ownerId: String)
+
+    @androidx.room.Transaction
+    suspend fun replaceOwner(ownerId: String, conversations: List<ConversationEntity>) {
+        clearOwner(ownerId)
+        insertAll(conversations)
+    }
+    @Query("SELECT * FROM conversations WHERE ownerId = :ownerId ORDER BY lastMessageAt DESC, id DESC")
+    fun observeAll(ownerId: String): Flow<List<ConversationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(conversations: List<ConversationEntity>)

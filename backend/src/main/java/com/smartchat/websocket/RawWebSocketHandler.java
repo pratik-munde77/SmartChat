@@ -27,6 +27,7 @@ public class RawWebSocketHandler extends TextWebSocketHandler {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
+    private final com.smartchat.chat.ConversationParticipantRepository participants;
     private final Map<UUID, WebSocketSession> sessions = new ConcurrentHashMap<>();
 
     @Override
@@ -52,10 +53,13 @@ public class RawWebSocketHandler extends TextWebSocketHandler {
         } catch (IOException ex) {
             return;
         }
-        sessions.values().forEach(session -> {
+        java.util.Set<UUID> allowed = participants.findByConversationId(message.conversationId()).stream()
+            .map(p -> p.getId().getUserId()).collect(java.util.stream.Collectors.toSet());
+        sessions.forEach((uid, session) -> {
+            if (!allowed.contains(uid)) return;
             if (session.isOpen()) {
                 try {
-                    session.sendMessage(payload);
+                    synchronized (session) { session.sendMessage(payload); }
                 } catch (IOException ignored) {
                     // Session will be cleaned up on close.
                 }

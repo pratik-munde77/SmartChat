@@ -18,7 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +47,8 @@ fun ConversationListScreen(
     onConversationClick: (Conversation) -> Unit,
     onNavigateToContacts: () -> Unit,
     onLogout: () -> Unit,
+    onProfile: () -> Unit = {},
+    onSettings: () -> Unit = {},
     viewModel: ConversationListViewModel = hiltViewModel()
 ) {
     val conversations by viewModel.conversations.collectAsStateWithLifecycle()
@@ -57,6 +59,8 @@ fun ConversationListScreen(
             TopAppBar(
                 title = { Text("Smart Chat") },
                 actions = {
+                    androidx.compose.material3.TextButton(onClick = onProfile) { Text("Profile") }
+                    androidx.compose.material3.TextButton(onClick = onSettings) { Text("Settings") }
                     IconButton(onClick = viewModel::refresh) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
                     }
@@ -67,9 +71,8 @@ fun ConversationListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onNavigateToContacts) {
-                Icon(Icons.Default.Add, contentDescription = "New Chat")
-            }
+            ExtendedFloatingActionButton(onClick = onNavigateToContacts,
+                icon = { Icon(Icons.Default.Add, contentDescription = null) }, text = { Text("New chat") })
         }
     ) { padding ->
         Box(
@@ -77,6 +80,10 @@ fun ConversationListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            uiState.error?.let { error ->
+                Text(error, color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp))
+            }
             if (conversations.isEmpty() && uiState.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else if (conversations.isEmpty()) {
@@ -85,6 +92,9 @@ fun ConversationListScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("No conversations yet", style = MaterialTheme.typography.bodyLarge)
+                    Text("Start a chat with a friend who has a SmartChat account.",
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                    androidx.compose.material3.Button(onClick = onNavigateToContacts) { Text("Find a friend") }
                     uiState.error?.let {
                         Text(
                             text = it,
@@ -127,6 +137,10 @@ private fun ConversationItem(
             color = MaterialTheme.colorScheme.primaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {
+                if (!conversation.avatarUrl.isNullOrBlank()) {
+                    coil.compose.AsyncImage(model = conversation.avatarUrl, contentDescription = null,
+                        modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                } else
                 Text(
                     text = conversation.title.firstOrNull()?.uppercase() ?: "?",
                     style = MaterialTheme.typography.titleMedium,
